@@ -60,11 +60,6 @@ public:
   }
 
 private:
-  static double wrapAngle(double angle)
-  {
-    return std::atan2(std::sin(angle), std::cos(angle));
-  }
-
   static geometry_msgs::msg::Vector3 toVector3(const tf2::Vector3 & vector)
   {
     geometry_msgs::msg::Vector3 out;
