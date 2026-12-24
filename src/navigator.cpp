@@ -9,6 +9,7 @@
 #include "geometry_msgs/msg/vector3.hpp"
 #include "nav_msgs/msg/odometry.hpp"
 #include "rclcpp/rclcpp.hpp"
+#include "rclcpp_components/register_node_macro.hpp"
 #include "sensor_msgs/msg/range.hpp"
 #include "sura_msgs/msg/navigator.hpp"
 #include "tf2/LinearMath/Matrix3x3.h"
@@ -22,8 +23,8 @@ namespace sura_navigator
 class Navigator : public rclcpp::Node
 {
 public:
-  Navigator()
-  : Node("sura_navigator")
+  explicit Navigator(const rclcpp::NodeOptions & options)
+  : Node("sura_navigator", options)
   {
     declare_parameter<std::string>("odom_topic", "/cirtesub/stonefish/odometry");
     declare_parameter<std::string>("altitude_topic", "/cirtesub/sensors/dvl/altitude");
@@ -221,10 +222,4 @@ private:
 
 }  // namespace sura_navigator
 
-int main(int argc, char ** argv)
-{
-  rclcpp::init(argc, argv);
-  rclcpp::spin(std::make_shared<sura_navigator::Navigator>());
-  rclcpp::shutdown();
-  return 0;
-}
+RCLCPP_COMPONENTS_REGISTER_NODE(sura_navigator::Navigator)

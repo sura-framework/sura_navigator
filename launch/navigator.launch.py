@@ -1,7 +1,8 @@
 from launch import LaunchDescription
 from launch.actions import DeclareLaunchArgument, GroupAction, OpaqueFunction
 from launch.substitutions import LaunchConfiguration
-from launch_ros.actions import Node
+from launch_ros.actions import LoadComposableNodes, Node
+from launch_ros.descriptions import ComposableNode
 
 
 def bool_launch_arg(context, name):
@@ -16,11 +17,30 @@ def bool_launch_arg(context, name):
     )
 
 
+def start_node(container, package, plugin, executable, name, parameters):
+    """Load the node into a container that is already running, or give it its own process."""
+    if container:
+        return LoadComposableNodes(
+            target_container=container,
+            composable_node_descriptions=[
+                ComposableNode(package=package, plugin=plugin, name=name, parameters=parameters)
+            ],
+        )
+    return Node(
+        package=package,
+        executable=executable,
+        name=name,
+        output="screen",
+        parameters=parameters,
+    )
+
+
 def launch_setup(context, *args, **kwargs):
     robot_namespace = LaunchConfiguration("robot_namespace").perform(context).strip("/")
     if not robot_namespace:
         raise RuntimeError("Launch argument 'robot_namespace' cannot be empty.")
 
+    container = LaunchConfiguration("container").perform(context)
     environment = LaunchConfiguration("environment").perform(context)
     localization = LaunchConfiguration("localization").perform(context)
     publish_tf = bool_launch_arg(context, "publish_tf")
@@ -50,11 +70,12 @@ def launch_setup(context, *args, **kwargs):
     }
 
     nodes = [
-        Node(
+        start_node(
+            container,
             package="sura_navigator",
+            plugin="sura_navigator::Navigator",
             executable="navigator",
             name="sura_navigator",
-            output="screen",
             parameters=[parameters],
         ),
     ]
@@ -68,6 +89,8 @@ def generate_launch_description():
     return LaunchDescription(
         [
             DeclareLaunchArgument("robot_namespace"),
+            # Container that runs the navigator. Without one, it has its own process.
+            DeclareLaunchArgument("container", default_value=""),
             DeclareLaunchArgument("environment", default_value="sim"),
             DeclareLaunchArgument("localization", default_value="real"),
             DeclareLaunchArgument("publish_tf", default_value="false"),

@@ -11,6 +11,7 @@ endif()
 
 find_package(ament_cmake REQUIRED)
 find_package(rclcpp REQUIRED)
+find_package(rclcpp_components REQUIRED)
 find_package(nav_msgs REQUIRED)
 find_package(sensor_msgs REQUIRED)
 find_package(sura_msgs REQUIRED)
@@ -19,12 +20,14 @@ find_package(tf2 REQUIRED)
 find_package(tf2_geometry_msgs REQUIRED)
 find_package(tf2_ros REQUIRED)
 
-add_executable(navigator
+# The navigator can share a process with other nodes. It also has its own executable.
+add_library(sura_navigator_node SHARED
   src/navigator.cpp
 )
 
-ament_target_dependencies(navigator
+ament_target_dependencies(sura_navigator_node
   rclcpp
+  rclcpp_components
   nav_msgs
   sensor_msgs
   sura_msgs
@@ -34,9 +37,13 @@ ament_target_dependencies(navigator
   tf2_ros
 )
 
-install(TARGETS
-  navigator
-  DESTINATION lib/${PROJECT_NAME}
+rclcpp_components_register_node(sura_navigator_node
+  PLUGIN "sura_navigator::Navigator" EXECUTABLE navigator)
+
+install(TARGETS sura_navigator_node
+  ARCHIVE DESTINATION lib
+  LIBRARY DESTINATION lib
+  RUNTIME DESTINATION bin
 )
 
 install(DIRECTORY launch
